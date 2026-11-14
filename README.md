@@ -67,15 +67,24 @@ You can also change the backend URL in the dashboard's sidebar.
 
 ## 4. Moving to the GB10
 
-1. `git clone` the repo onto the GB10 (DGX OS is ARM64 Ubuntu), then create the venv and run
-   `uv pip install -r backend/requirements.txt`.
-2. Start an LLM server: `ollama pull qwen3.5:35b` (or a bigger model), or use vLLM / NIM
-   if they're pre-installed.
-3. Edit `.env` on the GB10: `LLM_BASE_URL`, `LLM_MODEL` (vLLM and NIM use port 8000, which is why
-   the backend uses 8080).
-4. Run `python scripts/check_setup.py`, then `./scripts/run_backend.sh`.
-5. On the Air, set `BACKEND_URL=http://<gb10-ip>:8080`.
-6. The "Running locally" panel switches to `nvidia-smi` stats automatically.
+1. Get the code onto the GB10 (DGX OS is ARM64 Ubuntu): `git clone` it, or copy it from the Air
+   with `rsync -a --exclude .venv radar-pdm-demo <user>@<gb10-ip>:~/`.
+2. Run the one-command setup. It checks Python, builds `.venv`, creates `.env`, finds the LLM server
+   (Ollama on 11434, or vLLM / NIM on 8000), checks the models, generates the data, runs the
+   pre-flight check and prints the `BACKEND_URL` for the Air. Every problem prints its exact fix.
+
+   ```bash
+   cd radar-pdm-demo
+   ./scripts/setup_backend.sh                 # re-run after each fix; it's safe to repeat
+   ./scripts/setup_backend.sh --pull          # Ollama: also download missing models
+   ./scripts/setup_backend.sh --model NAME    # use a different (e.g. bigger) model
+   ```
+
+3. Start the backend: `./scripts/run_backend.sh` (or add `--start` to the setup command).
+4. On the Air, set the `BACKEND_URL` line the setup printed, then `./scripts/run_frontend.sh`.
+5. The "Running locally" panel switches to `nvidia-smi` stats automatically.
+
+If Python on the GB10 is a problem, run the backend in Docker instead (below, with `--gb10`).
 
 ### Docker: rehearse on the Mac, backup on the GB10
 
