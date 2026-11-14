@@ -132,6 +132,65 @@ with st.sidebar:
     system_panel()
 
 
+# ---------- timeline bar: the simulated week, "now", and when failures happen ----------
+
+def timeline(units: list[dict], now: pd.Timestamp, start: pd.Timestamp, end: pd.Timestamp) -> None:
+    day = int((now - start).total_seconds() // 86400) + 1
+    total_days = int(round((end - start).total_seconds() / 86400))
+    st.markdown(f"**🕒 {now:%A %d %b · %H:%M}** &nbsp;·&nbsp; day {day} of {total_days}")
+
+    iso = lambda t: pd.Timestamp(t).isoformat()  # noqa: E731
+    # Pixel positions inside the plot (top = 0). Streamlit counts the day-label axis (on top)
+    # inside TL_HEIGHT, so the plot is ~20 px shorter. Marks need explicit y or they have no height.
+    TL_HEIGHT = 96
+    BAR_TOP, BAR_BOTTOM = alt.value(18), alt.value(44)
+    LINE_TOP, LINE_BOTTOM = alt.value(12), alt.value(50)
+    span = pd.DataFrame([{"a": iso(start), "b": iso(end)}])
+    done = pd.DataFrame([{"a": iso(start), "b": iso(now)}])
+    x = alt.X("a:T", title=None, scale=alt.Scale(domain=[iso(start), iso(end)]),
+              axis=alt.Axis(format="%a %d %b", tickCount="day", grid=True, labelColor="#9fb3b8", orient="top"))
+    layers = [
+        alt.Chart(span).mark_rect(color="#1d2a2f", cornerRadius=4).encode(x=x, x2="b:T", y=BAR_TOP, y2=BAR_BOTTOM),
+        alt.Chart(done).mark_rect(color="#3fb8c9", opacity=0.3, cornerRadius=4).encode(x=x, x2="b:T", y=BAR_TOP, y2=BAR_BOTTOM),
+    ]
+
+    windows, events = [], []
+    for u in units:
+        name = u["unit_id"]
+        if u.get("ai_flagged_at"):
+            events.append({"a": u["ai_flagged_at"], "label": f"{name} AI flag", "color": "#e8772e"})
+        if u.get("legacy_alarm_first"):
+            events.append({"a": u["legacy_alarm_first"], "label": f"{name} legacy alarm", "color": "#d93838"})
+        elif u.get("alarm_eta_earliest"):
+            # Forecast window for when the legacy alarm will trip. At least 1 h wide so it's visible.
+            a = pd.Timestamp(u["alarm_eta_earliest"])
+            b = max(pd.Timestamp(u.get("alarm_eta_latest") or a), a + pd.Timedelta(hours=1))
+            windows.append({"a": iso(min(a, end)), "b": iso(min(b, end)),
+                            "label": f"{name} forecast alarm", "tip": f"{a:%a %H:%M} – {b:%a %H:%M}"})
+    if windows:
+        w = pd.DataFrame(windows)
+        layers += [
+            alt.Chart(w).mark_rect(color="#d93838", opacity=0.45).encode(
+                x=x, x2="b:T", y=BAR_TOP, y2=BAR_BOTTOM, tooltip=[alt.Tooltip("label:N", title="Window"), alt.Tooltip("tip:N", title="Forecast")]),
+            alt.Chart(w).mark_text(color="#ff8a80", fontSize=11, align="left", dx=3, y=5).encode(x=x, text="label:N"),
+        ]
+    if events:
+        e = pd.DataFrame(events)
+        layers += [
+            alt.Chart(e).mark_rule(strokeWidth=3).encode(x=x, y=LINE_TOP, y2=LINE_BOTTOM, color=alt.Color("color:N", scale=None),
+                                                         tooltip=[alt.Tooltip("label:N", title="Event"), alt.Tooltip("a:T", title="Time", format="%a %d %b %H:%M")]),
+            alt.Chart(e).mark_text(fontSize=11, align="left", dx=4, y=5).encode(x=x, text="label:N", color=alt.Color("color:N", scale=None)),
+        ]
+    nowdf = pd.DataFrame([{"a": iso(now), "label": f"now {now:%a %H:%M}"}])
+    late = now > start + (end - start) * 0.85  # keep the label on screen near the right edge
+    layers += [
+        alt.Chart(nowdf).mark_rule(color="white", strokeWidth=2).encode(x=x, y=LINE_TOP, y2=LINE_BOTTOM),
+        alt.Chart(nowdf).mark_text(color="white", fontSize=11, align="right" if late else "left",
+                                   dx=-4 if late else 4, y=62).encode(x=x, text="label:N"),
+    ]
+    st.altair_chart(alt.layer(*layers).properties(height=TL_HEIGHT), use_container_width=True)
+
+
 # ---------- live section (auto-refreshes while playback runs) ----------
 
 @st.fragment(run_every="2s" if live_refresh else None)
@@ -150,12 +209,14 @@ def live():
     warn = [u["warning_hours_so_far"] for u in units if u["warning_hours_so_far"]]
 
     k = st.columns(5)
-    k[0].metric("Simulated time", now.strftime("%d %b %H:%M"))
+    k[0].metric("Simulated time", now.strftime("%a %H:%M"))
     k[1].metric("Units mission-ready", f"{ready}/{len(units)}")
     k[2].metric("AI early warnings", ai_alerts)
     k[3].metric("Legacy alarms", legacy)
     k[4].metric("Soonest forecast alarm", ("Now" if min(etas) == 0 else f"{min(etas):.0f} h") if etas else "—",
                 help="Forecast hours until a fixed alarm limit trips, earliest case")
+    if pb.get("start") and pb.get("end"):
+        timeline(units, now, pd.Timestamp(pb["start"]), pd.Timestamp(pb["end"]))
     if warn:
         st.success(f"AI flagged the fault **{max(warn):.0f} hours ago**" +
                    (" — before any legacy alarm." if legacy == 0 else "."))

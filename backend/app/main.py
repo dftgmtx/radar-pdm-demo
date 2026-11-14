@@ -44,7 +44,25 @@ def _analyze_cached(unit_id: str, sim_now: pd.Timestamp) -> dict:
     if result.get("anomalies"):
         first = pd.Timestamp(result["anomalies"][0]["onset"])
         result["warning_hours_so_far"] = round((sim_now - first).total_seconds() / 3600, 1)
+    result["legacy_alarm_first"] = _first_legacy_alarm(df)
     return result
+
+
+def _first_legacy_alarm(df: pd.DataFrame) -> str | None:
+    """When a fixed legacy threshold first tripped, using only data up to now (or None)."""
+    if not len(df):
+        return None
+    tripped = pd.Series(False, index=df.index)
+    for s, (kind, limit) in THRESHOLDS.items():
+        tripped |= (df[s] < limit) if kind == "low" else (df[s] > limit)
+    return df.timestamp[tripped].min().isoformat() if tripped.any() else None
+
+
+def _eta(fc: dict | None, key: str) -> str | None:
+    """Forecast alarm time (now + hours) for the timeline, or None."""
+    if not fc or fc.get(key) is None:
+        return None
+    return (pd.Timestamp(fc["now"]) + pd.Timedelta(hours=fc[key])).isoformat()
 
 
 def analyze(unit_id: str) -> dict:
@@ -194,6 +212,11 @@ def fleet():
                 "root_cause": rc["component"] if rc else None,
                 "hours_to_alarm": (a.get("forecast") or {}).get("hours_to_alarm_earliest"),
                 "warning_hours_so_far": a.get("warning_hours_so_far"),
+                # Event times for the dashboard's timeline.
+                "ai_flagged_at": a["anomalies"][0]["onset"] if a.get("anomalies") else None,
+                "alarm_eta_earliest": _eta(a.get("forecast"), "hours_to_alarm_earliest"),
+                "alarm_eta_latest": _eta(a.get("forecast"), "hours_to_alarm_latest"),
+                "legacy_alarm_first": a.get("legacy_alarm_first"),
             }
         )
     return {"sim_now": store.playback.sim_now().isoformat(), "units": units}
