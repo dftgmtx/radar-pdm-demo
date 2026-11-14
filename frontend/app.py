@@ -82,28 +82,38 @@ st.title("📡 Radar Fleet Readiness — Predictive Maintenance")
 with st.sidebar:
     st.subheader("Demo playback")
     c1, c2 = st.columns(2)
+    # Playback actions rerun the whole page so `pb` (and the refresh setting below) is current.
     if c1.button("⏮ Reset", use_container_width=True):
         api("POST", "/playback", json={"action": "reset"})
+        st.rerun()
     pb = api("GET", "/playback") or {}
     if pb.get("paused"):
         if c2.button("▶ Resume", use_container_width=True):
             api("POST", "/playback", json={"action": "resume"})
+            st.rerun()
     elif c2.button("⏸ Pause", use_container_width=True):
         api("POST", "/playback", json={"action": "pause"})
+        st.rerun()
     speed = st.select_slider("Sim hours per second", [0.1, 0.25, 0.5, 1.0, 2.0, 4.0], value=pb.get("speed_hours_per_second", 0.5))
     if pb and speed != pb.get("speed_hours_per_second"):
         api("POST", "/playback", json={"action": "speed", "speed": speed})
     jump = st.slider("Jump to hour", 0, int(pb.get("hours_total", 168)), int(pb.get("hours_elapsed", 48)), step=2)
     if st.button("Jump", use_container_width=True):
         api("POST", "/playback", json={"action": "jump", "hours": jump})
+        st.rerun()
+
+    # Redrawing rebuilds the charts and drops any hover, so only refresh while the clock runs.
+    live_refresh = not (pb.get("paused") or pb.get("at_end"))
+    if not live_refresh:
+        st.caption("Paused: charts are still, so you can hover over them.")
 
     st.subheader("Running locally")
     sys_box = st.empty()
 
 
-# ---------- live section (auto-refreshes) ----------
+# ---------- live section (auto-refreshes while playback runs) ----------
 
-@st.fragment(run_every="2s")
+@st.fragment(run_every="2s" if live_refresh else None)
 def live():
     fleet = api("GET", "/fleet")
     if not fleet:
