@@ -1,0 +1,12 @@
+# GB10 only: give the container the NVIDIA GPU, so the dashboard's "Running locally" panel
+# shows nvidia-smi stats instead of "CPU only". Needs the NVIDIA Container Toolkit (part of DGX OS).
+# Used by:  ./scripts/run_backend_docker.sh --gb10
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility]

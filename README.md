@@ -77,9 +77,32 @@ You can also change the backend URL in the dashboard's sidebar.
 5. On the Air, set `BACKEND_URL=http://<gb10-ip>:8080`.
 6. The "Running locally" panel switches to `nvidia-smi` stats automatically.
 
-**Rehearse before you travel:** `docker compose -f docker/docker-compose.yml up --build` runs the
-backend in ARM64 Linux on the Mac, the same OS and architecture as the GB10. Keep Ollama running
-natively on the Mac.
+### Docker: rehearse on the Mac, backup on the GB10
+
+Docker runs the backend in Ubuntu ARM64 Linux, the same OS and architecture as the GB10, so it
+catches Mac-only assumptions before you travel. The LLM server stays outside the container
+(Ollama on the Mac keeps its Metal GPU).
+
+One-time setup on the Mac Studio (Colima is free; Docker Desktop needs a paid license at large companies):
+
+```bash
+brew install colima docker docker-compose
+# let docker find the compose plugin
+echo '{"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]}' > ~/.docker/config.json
+colima start --cpu 4 --memory 6 --disk 30 --vm-type vz   # after a reboot: colima start
+```
+
+Rehearsal (stop `./scripts/run_backend.sh` first; both use port 8080):
+
+```bash
+./scripts/run_backend_docker.sh          # Ctrl-C stops it; the Air's dashboard works unchanged
+./scripts/run_backend_docker.sh down     # remove the container
+```
+
+The "Running locally" panel says "CPU only" in this rehearsal; the container can't see the Mac GPU.
+On the GB10, `./scripts/run_backend_docker.sh --gb10` passes the NVIDIA GPU through. If the GB10
+serves the model with vLLM or NIM on port 8000, add `DOCKER_LLM_BASE_URL=http://host.docker.internal:8000/v1`
+to `.env`.
 
 ## Project map
 

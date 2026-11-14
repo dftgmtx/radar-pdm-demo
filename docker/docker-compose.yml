@@ -1,17 +1,29 @@
-# Rehearsal: run the backend in Linux (ARM64) exactly as it would run on the GB10.
-#   docker compose -f docker/docker-compose.yml up --build
+# Backend in Linux (ARM64), the same OS and architecture as the GB10.
 # The LLM server stays on the host (Ollama on the Mac keeps its Metal GPU).
+#
+#   ./scripts/run_backend_docker.sh            # Mac Studio rehearsal
+#   ./scripts/run_backend_docker.sh --gb10     # GB10: also gives the container the GPU (nvidia-smi stats)
+#
+# Settings come from the repo's .env. Two Docker-only settings (optional, also in .env):
+#   DOCKER_LLM_BASE_URL  the LLM server as seen from inside the container
+#                        (default: Ollama on the host; vLLM/NIM on the GB10: http://host.docker.internal:8000/v1)
+#   DOCKER_EMBED_BASE_URL  embeddings server, if different (default: same as DOCKER_LLM_BASE_URL)
+#   BACKEND_PORT         host port for the backend (default 8080)
 services:
   backend:
     build:
       context: ..
       dockerfile: docker/Dockerfile.backend
+    # Shown in the dashboard's "Running locally" panel instead of a random container id.
+    hostname: ${BACKEND_HOSTNAME:-radar-backend}
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
     env_file:
       - ../.env
     environment:
-      # Reach the host's Ollama from inside the container (works on Mac and Linux).
-      LLM_BASE_URL: http://host.docker.internal:11434/v1
+      # "localhost" inside the container is the container, so reach the host's LLM server this way.
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      EMBED_BASE_URL: ${DOCKER_EMBED_BASE_URL:-${DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434/v1}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    restart: unless-stopped

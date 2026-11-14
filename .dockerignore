@@ -1,0 +1,9 @@
+# Keep the build context small: the image only needs backend/ and data_gen/.
+.venv/
+.git/
+data/
+**/__pycache__/
+*.pyc
+.env
+*.log
+.DS_Store

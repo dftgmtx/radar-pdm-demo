@@ -87,6 +87,7 @@ python -m data_gen.generate_all                 # (re)build synthetic data
 python scripts/check_setup.py                   # pre-flight: data, LLM, embeddings
 ./scripts/run_backend.sh                        # backend on 0.0.0.0:8080
 ./scripts/run_frontend.sh                       # dashboard (on the Air)
+./scripts/run_backend_docker.sh [--gb10]        # backend in Docker (Linux ARM64); see README
 curl -X POST localhost:8080/playback -H 'content-type: application/json' -d '{"action":"jump","hours":110}'
 ```
 
