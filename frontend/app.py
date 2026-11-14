@@ -107,8 +107,29 @@ with st.sidebar:
     if not live_refresh:
         st.caption("Paused: charts are still, so you can hover over them.")
 
+
+
+# Its own fragment, called inside the sidebar: older Streamlit versions don't let a fragment
+# in the main area write to the sidebar. It refreshes on its own, so it never touches the charts.
+@st.fragment(run_every="5s")
+def system_panel():
     st.subheader("Running locally")
-    sys_box = st.empty()
+    s = api("GET", "/system-stats", timeout=5)
+    if not s:
+        st.caption("System stats unavailable.")
+        return
+    mem = f"{s['mem_used_gb']}/{s['mem_total_gb']} GB"
+    gpu = f" · GPU {s['gpu_util_pct']:.0f}%" if s.get("gpu_util_pct") is not None else ""
+    last = s.get("last_llm_call") or {}
+    tps = f"{last['tokens_per_s']} tok/s" if last.get("tokens_per_s") else "—"
+    st.markdown(
+        f"**{s['host']}** ({s['arch']})  \n{s['accelerator']}{gpu}  \nMemory {mem}  \n"
+        f"Model `{s['llm_model']}`  \nLast LLM call: {tps}  \n_{s['network_note']}_"
+    )
+
+
+with st.sidebar:
+    system_panel()
 
 
 # ---------- live section (auto-refreshes while playback runs) ----------
@@ -195,17 +216,6 @@ def live():
         rng = f"{fc['hours_to_alarm_earliest']:.0f}–{fc['hours_to_alarm_latest']:.0f}" if fc.get("hours_to_alarm_latest") else f"{fc['hours_to_alarm_earliest']:.0f}+"
         st.caption(f"Forecast: {LABELS[fc['signal']]} reaches its alarm limit in about **{rng} hours** (dashed orange). "
                    "Red dashed line = legacy alarm limit. Orange vertical line = AI detection.")
-
-    s = api("GET", "/system-stats", timeout=5)
-    if s:
-        mem = f"{s['mem_used_gb']}/{s['mem_total_gb']} GB"
-        gpu = f" · GPU {s['gpu_util_pct']:.0f}%" if s.get("gpu_util_pct") is not None else ""
-        last = s.get("last_llm_call") or {}
-        tps = f"{last['tokens_per_s']} tok/s" if last.get("tokens_per_s") else "—"
-        sys_box.markdown(
-            f"**{s['host']}** ({s['arch']})  \n{s['accelerator']}{gpu}  \nMemory {mem}  \n"
-            f"Model `{s['llm_model']}`  \nLast LLM call: {tps}  \n_{s['network_note']}_"
-        )
 
 
 live()
