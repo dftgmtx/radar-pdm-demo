@@ -67,6 +67,8 @@ You can also change the backend URL in the dashboard's sidebar.
 
 ## 4. Moving to the GB10
 
+For the full setup-day plan with timings, see [docs/SETUP_DAY.md](docs/SETUP_DAY.md).
+
 1. Get the code onto the GB10 (DGX OS is ARM64 Ubuntu): `git clone` it, or copy it from the Air
    with `rsync -a --exclude .venv radar-pdm-demo <user>@<gb10-ip>:~/`.
 2. Run the one-command setup. It checks Python, builds `.venv`, creates `.env`, finds the LLM server
