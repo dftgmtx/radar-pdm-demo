@@ -7,3 +7,6 @@ data/*.csv
 data/manual/
 data/index/
 *.log
+
+# Recorded demo videos (large binaries; copy them by hand)
+backup-video/

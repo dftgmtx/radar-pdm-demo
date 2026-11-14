@@ -63,7 +63,7 @@ You can also change the backend URL in the dashboard's sidebar.
    lateral transfer from Site A.
 6. **Ask**: "What happens if we defer this repair until after the exercise?"
 7. Point at **Running locally**: the host, the accelerator, and tokens/s from the last call.
-8. Jump to **hour ~142–145**: the legacy alarm finally trips, about 2.5 days after the AI flagged it.
+8. Jump to **hour ~141–143**: the legacy alarm finally trips (and stays on), about 2.5 days after the AI flagged it.
 
 ## 4. Moving to the GB10
 

@@ -93,7 +93,7 @@ curl -X POST localhost:8080/playback -H 'content-type: application/json' -d '{"a
 ```
 
 Useful playback hours: 48 = start (all healthy) · ~82 = UNIT-03 drift flagged ·
-~110 = good moment to demo explain and work order · ~142–145 = legacy alarm finally trips.
+~110 = good moment to demo explain and work order · ~141 = legacy alarm finally trips (it latches once tripped).
 
 ## Roadmap (in order; keep each step demo-able)
 

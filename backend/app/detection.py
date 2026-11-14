@@ -110,11 +110,14 @@ class Detector:
                 watching.append(s)
         anomalies.sort(key=lambda a: a["onset"])
 
+        # Legacy alarms latch once tripped, like a real alarm panel. Checking only the latest
+        # sample made the alarm flicker while a noisy signal hovered at its limit.
         legacy = []
         for s, (kind, limit) in THRESHOLDS.items():
-            v = float(latest[s])
-            if (kind == "low" and v < limit) or (kind == "high" and v > limit):
-                legacy.append({"signal": s, "value": round(v, 2), "limit": limit, "kind": kind})
+            crossed = df[s] < limit if kind == "low" else df[s] > limit
+            if crossed.any():
+                legacy.append({"signal": s, "value": round(float(latest[s]), 2), "limit": limit, "kind": kind,
+                               "since": df.loc[crossed.idxmax(), "timestamp"].isoformat()})
 
         zlast = z[SIGNALS].iloc[-WATCH_SUSTAIN:].fillna(0).values
         if_scores = self.iforest.score_samples(zlast)
