@@ -1,0 +1,17 @@
+# Rehearsal: run the backend in Linux (ARM64) exactly as it would run on the GB10.
+#   docker compose -f docker/docker-compose.yml up --build
+# The LLM server stays on the host (Ollama on the Mac keeps its Metal GPU).
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    environment:
+      # Reach the host's Ollama from inside the container (works on Mac and Linux).
+      LLM_BASE_URL: http://host.docker.internal:11434/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
