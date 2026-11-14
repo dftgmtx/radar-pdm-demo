@@ -12,7 +12,7 @@ Michael Jenkins and Tyler Wilson, Federal FSI presales.
 cause and draft work order, so radars are available when the mission needs them and repairs
 are right the first time. Measured by unplanned downtime, time-to-diagnosis and first-time-fix rate."
 
-**Demo (under 90 seconds):** six fictional radar units stream telemetry, and UNIT-03's coolant
+**Demo (about 8 minutes per team; the core live story takes about 3):** six fictional radar units stream telemetry, and UNIT-03's coolant
 pump slowly degrades. The AI flags it about 2.5 days before any legacy alarm. It collapses
 several alerts into one root cause (coolant flow → coolant temp → transmitter temp → RF
 output), explains the fault with manual citations, drafts a work order with parts checked
@@ -97,7 +97,7 @@ Useful playback hours: 48 = start (all healthy) · ~82 = UNIT-03 drift flagged �
 
 1. Run end to end on the Mac Studio with Ollama, and reach the dashboard from the Air.
 2. Tune prompts on the real model: explanation quality, citations, valid work-order JSON.
-3. Polish the dashboard for the 90-second story, then record a backup video.
+3. Polish the dashboard for the 8-minute demo slot, then record a backup video.
 4. Stretch: a Chronos / TimesFM forecast behind the `forecast_crossing` interface (PyTorch with device auto-select).
 5. Stretch: local voice (whisper speech-to-text + text-to-speech) for hands-busy technicians.
 6. Stretch (GB10 only): RAPIDS/cuDF fleet-scale simulation with hundreds of units, and a bigger model.
